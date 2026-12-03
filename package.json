@@ -1,0 +1,36 @@
+{
+  "name": "@dokimasia/render",
+  "version": "0.1.0",
+  "description": "Turn a JSON Resume into a PDF with Dokimasia's resume and CV templates. ATS-safe single-column layouts, custom templates as data, and a hash for each look.",
+  "keywords": ["json-resume", "resume", "cv", "pdf", "react-pdf", "ats", "template"],
+  "homepage": "https://github.com/dokimasia-cv/render#readme",
+  "bugs": "https://github.com/dokimasia-cv/render/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/dokimasia-cv/render.git" },
+  "license": "MIT",
+  "author": "David (https://dvh.sh)",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "prepublishOnly": "bun run build"
+  },
+  "peerDependencies": {
+    "@react-pdf/renderer": "^4.3.0",
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@react-pdf/renderer": "^4.9.2",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "react": "19.3.1",
+    "typescript": "^6.0.3"
+  },
+  "engines": { "node": ">=20" },
+  "packageManager": "bun@1.4.2"
+}
