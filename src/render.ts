@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
-import { ResumePdf } from "./pdf.js";
+import { LetterPdf, ResumePdf } from "./pdf.js";
 import type { Resume } from "./resume.js";
 import { PRESETS, type Template } from "./template.js";
 
@@ -15,5 +15,11 @@ export async function renderPdf(resume: Resume, template?: Template | string): P
   if (typeof template === "string" && !t) throw new Error(`unknown template "${template}"`);
   // ResumePdf renders a <Document>; react-pdf's type only accepts the Document element itself.
   const doc = createElement(ResumePdf, { resume, template: t }) as unknown as ReactElement<DocumentProps>;
+  return new Uint8Array(await renderToBuffer(doc));
+}
+
+/** A cover letter as PDF bytes, with the resume's header and template. A blank line in `body` starts a paragraph. */
+export async function renderLetterPdf(resume: Resume, body: string, opts: { date?: string; template?: Template } = {}): Promise<Uint8Array> {
+  const doc = createElement(LetterPdf, { resume, body, ...opts }) as unknown as ReactElement<DocumentProps>;
   return new Uint8Array(await renderToBuffer(doc));
 }

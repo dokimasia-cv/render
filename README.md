@@ -34,6 +34,14 @@ import { ResumePdf, PRESETS } from "@dokimasia/render";
 const blob = await pdf(<ResumePdf resume={resume} template={PRESETS.serif} />).toBlob();
 ```
 
+## Cover letters
+
+`LetterPdf` (browser) and `renderLetterPdf` (server) print a letter under the resume's own header, in its template. A blank line in the body starts a new paragraph.
+
+```ts
+const pdf = await renderLetterPdf(resume, "Hello Acme team,\n\nI build payment systems...", { date: "December 5, 2026" });
+```
+
 ## Custom templates
 
 ```ts

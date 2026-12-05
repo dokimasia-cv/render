@@ -268,15 +268,9 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
 
 type Props = { resume: Resume; template?: Template; region?: Region; docType?: DocType };
 
-// Template, region and document type default to what the resume's meta says.
-export function ResumePdf({ resume, template = templateOf(resume), region, docType }: Props) {
-  const m = resume.meta?.dokimasia;
-  region ??= isRegion(m?.region) ? m.region : undefined;
-  docType ??= m?.docType === "cv" ? "cv" : "resume";
-  const s = styles(template);
-  const kind = docType === "cv" ? "CV" : "resume";
-  const terms = emphasisTerms(resume);
-  const b = resume.basics;
+// Name, headline and contact line: the same on a resume and its cover letter.
+function Header({ basics: b }: { basics: Resume["basics"] }) {
+  const s = useContext(S);
   const links = [b.url, ...(b.profiles ?? []).map((p) => p.url)].filter((u): u is string => !!u);
   // Plain " | " separators so parsers split contact details cleanly.
   const contacts: { text: string; href?: string }[] = [
@@ -286,24 +280,66 @@ export function ResumePdf({ resume, template = templateOf(resume), region, docTy
     ...(b.location?.address || b.location?.city ? [{ text: (b.location.address ?? b.location.city)! }] : []),
   ];
   return (
+    <>
+      {b.name && <Text style={s.name}>{b.name}</Text>}
+      {b.label && <Text style={s.headline}>{b.label}</Text>}
+      <Text style={s.contact}>
+        {contacts.map((c, i) => (
+          <Text key={i}>
+            {i > 0 && <Text style={s.muted}>{"  |  "}</Text>}
+            {c.href ? <Link style={s.link} src={c.href}>{c.text}</Link> : <Text style={s.muted}>{c.text}</Text>}
+          </Text>
+        ))}
+      </Text>
+    </>
+  );
+}
+
+// Template, region and document type default to what the resume's meta says.
+export function ResumePdf({ resume, template = templateOf(resume), region, docType }: Props) {
+  const m = resume.meta?.dokimasia;
+  region ??= isRegion(m?.region) ? m.region : undefined;
+  docType ??= m?.docType === "cv" ? "cv" : "resume";
+  const s = styles(template);
+  const kind = docType === "cv" ? "CV" : "resume";
+  const terms = emphasisTerms(resume);
+  return (
     <S.Provider value={s}>
     <T.Provider value={template}>
-    <Document title={b.name ? `${b.name} ${kind}` : kind[0].toUpperCase() + kind.slice(1)} author={b.name} producer="Dokimasia" creator="Dokimasia">
+    <Document title={resume.basics.name ? `${resume.basics.name} ${kind}` : kind[0].toUpperCase() + kind.slice(1)} author={resume.basics.name} producer="Dokimasia" creator="Dokimasia">
       <Page size={pageSize(template, region)} style={s.page}>
-        {b.name && <Text style={s.name}>{b.name}</Text>}
-        {b.label && <Text style={s.headline}>{b.label}</Text>}
-        <Text style={s.contact}>
-          {contacts.map((c, i) => (
-            <Text key={i}>
-              {i > 0 && <Text style={s.muted}>{"  |  "}</Text>}
-              {c.href ? <Link style={s.link} src={c.href}>{c.text}</Link> : <Text style={s.muted}>{c.text}</Text>}
-            </Text>
-          ))}
-        </Text>
-        {b.summary && <Text style={{ marginBottom: 4 }}><Rich text={b.summary} terms={terms} /></Text>}
+        <Header basics={resume.basics} />
+        {resume.basics.summary && <Text style={{ marginBottom: 4 }}><Rich text={resume.basics.summary} terms={terms} /></Text>}
 
         {sectionOrder(resume).map((key) => (
           <Section key={key} name={key} resume={resume} terms={terms} />
+        ))}
+      </Page>
+    </Document>
+    </T.Provider>
+    </S.Provider>
+  );
+}
+
+type LetterProps = { resume: Resume; body: string; date?: string; template?: Template; region?: Region };
+
+// A cover letter with the resume's header and look. `body` is plain text; a blank
+// line starts a new paragraph. `date` is printed as given, above the body.
+export function LetterPdf({ resume, body, date, template = templateOf(resume), region }: LetterProps) {
+  const m = resume.meta?.dokimasia;
+  region ??= isRegion(m?.region) ? m.region : undefined;
+  const s = styles(template);
+  const name = resume.basics.name;
+  const paras = body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  return (
+    <S.Provider value={s}>
+    <T.Provider value={template}>
+    <Document title={name ? `${name} cover letter` : "Cover letter"} author={name} producer="Dokimasia" creator="Dokimasia">
+      <Page size={pageSize(template, region)} style={s.page}>
+        <Header basics={resume.basics} />
+        {date && <Text style={{ ...s.muted, marginBottom: 10 }}>{date}</Text>}
+        {paras.map((p, i) => (
+          <Text key={i} style={{ marginBottom: 8 }}>{p}</Text>
         ))}
       </Page>
     </Document>

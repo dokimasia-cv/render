@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { renderPdf } from "./render.js";
+import { renderLetterPdf, renderPdf } from "./render.js";
 import { parseResume } from "./resume.js";
 import { PRESETS } from "./template.js";
 
@@ -41,4 +41,9 @@ test("parseResume refuses what isn't a resume and drops prototype keys", () => {
   const r = parseResume(JSON.parse('{"basics":{},"__proto__":{"polluted":1}}'))!;
   expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   expect(Object.keys(r)).toEqual(["basics"]);
+});
+
+test("a cover letter renders with the resume's header", async () => {
+  const bytes = await renderLetterPdf(parseResume(SAMPLE)!, "Hello Acme team,\n\nI build things.\n\nThanks,\nTest Person", { date: "December 5, 2026" });
+  expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
 });
