@@ -23,6 +23,10 @@ test("parseTemplate refuses bad values", () => {
     { ...t, order: ["work", "work"] },
     { ...t, order: ["__proto__"] },
     { ...t, id: "<script>" },
+    { ...t, dates: "left" },
+    { ...t, bullet: "star" },
+    { ...t, nameSize: 30 },
+    { ...t, skills: "grid" },
   ])
     expect(parseTemplate(bad)).toBeNull();
 });

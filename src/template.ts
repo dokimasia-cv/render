@@ -28,7 +28,18 @@ export type Template = {
   density: "normal" | "compact";
   /** Default section order, before any order the person set. CVs lead with education. */
   order?: SectionKey[];
+  /** Where entry dates go: right-aligned on the title line (default), or on their own line under it. */
+  dates?: "right" | "below";
+  /** Bullet mark. Default "dot". */
+  bullet?: "dot" | "dash" | "arrow";
+  /** Size of the person's name. Default "normal". */
+  nameSize?: "normal" | "large";
+  /** Skills as one line per group (default), or all on one line. */
+  skills?: "lines" | "inline";
 };
+
+/** The characters each `bullet` value prints. All are in the standard fonts' encoding. */
+export const BULLETS = { dot: "•", dash: "–", arrow: "›" } as const;
 
 const CLASSIC: Template = {
   id: "classic",
@@ -50,6 +61,11 @@ export const PRESETS: Record<string, Template> = {
   modern: { ...CLASSIC, id: "modern", name: "Modern", accent: "#0f766e", headings: { style: "caps", color: "accent" }, header: "left" },
   serif: { ...CLASSIC, id: "serif", name: "Serif", font: { body: "times", heading: "times", size: 10 }, accent: "#7c2d12" },
   mono: { ...CLASSIC, id: "mono", name: "Mono", font: { body: "courier", heading: "courier", size: 8.5 }, accent: "#1f2937", headings: { style: "caps", color: "text" }, header: "left" },
+  minimal: { ...CLASSIC, id: "minimal", name: "Minimal", accent: "#374151", headings: { style: "plain", color: "text" }, header: "left", bullet: "dash", dates: "below" },
+  executive: { ...CLASSIC, id: "executive", name: "Executive", font: { body: "helvetica", heading: "times", size: 9.5 }, page: { size: "auto", x: 36, y: 28 }, accent: "#1e3a5f", headings: { style: "rule", color: "accent" }, nameSize: "large" },
+  bold: { ...CLASSIC, id: "bold", name: "Bold", accent: "#b91c1c", headings: { style: "caps", color: "accent" }, header: "left", nameSize: "large", bullet: "arrow" },
+  technical: { ...CLASSIC, id: "technical", name: "Technical", font: { body: "helvetica", heading: "courier", size: 9 }, accent: "#4338ca", headings: { style: "caps", color: "text" }, header: "left", bullet: "arrow", skills: "inline", order: ["skills", "work", "projects", "education"] },
+  dense: { ...CLASSIC, id: "dense", name: "Dense", font: { body: "helvetica", heading: "helvetica", size: 8 }, page: { size: "auto", x: 16, y: 14 }, density: "compact", headings: { style: "caps", color: "text" }, skills: "inline" },
   cv: {
     id: "cv",
     name: "CV",
@@ -72,6 +88,20 @@ export const PRESETS: Record<string, Template> = {
     header: "center",
     density: "normal",
     order: ["education", "publications", "work", "awards", "projects", "certificates", "skills", "languages", "volunteer", "interests"],
+  },
+  "cv-modern": {
+    id: "cv-modern",
+    name: "Modern CV",
+    for: "cv",
+    font: { body: "helvetica", heading: "helvetica", size: 9.5 },
+    page: { size: "auto", x: 40, y: 36 },
+    accent: "#0f766e",
+    headings: { style: "rule", color: "accent" },
+    header: "left",
+    density: "normal",
+    nameSize: "large",
+    dates: "below",
+    order: ["education", "work", "publications", "projects", "awards", "certificates", "skills", "languages", "volunteer", "interests"],
   },
 };
 
@@ -110,6 +140,10 @@ export function parseTemplate(x: unknown): Template | null {
     oneOf(o.headings?.style, ["rule", "plain", "caps"] as const) && oneOf(o.headings?.color, ["text", "accent"] as const) &&
     oneOf(o.header, ["center", "left"] as const) &&
     oneOf(o.density, ["normal", "compact"] as const) &&
+    (o.dates === undefined || oneOf(o.dates, ["right", "below"] as const)) &&
+    (o.bullet === undefined || oneOf(o.bullet, ["dot", "dash", "arrow"] as const)) &&
+    (o.nameSize === undefined || oneOf(o.nameSize, ["normal", "large"] as const)) &&
+    (o.skills === undefined || oneOf(o.skills, ["lines", "inline"] as const)) &&
     (o.order === undefined || (Array.isArray(o.order) && o.order.length <= SECTIONS.length && new Set(o.order).size === o.order.length && o.order.every((k: unknown) => oneOf(k, SECTIONS))));
   if (!ok) return null;
   return {
@@ -123,6 +157,10 @@ export function parseTemplate(x: unknown): Template | null {
     header: o.header,
     density: o.density,
     ...(o.order ? { order: [...o.order] } : {}),
+    ...(o.dates ? { dates: o.dates } : {}),
+    ...(o.bullet ? { bullet: o.bullet } : {}),
+    ...(o.nameSize ? { nameSize: o.nameSize } : {}),
+    ...(o.skills ? { skills: o.skills } : {}),
   };
 }
 

@@ -4,7 +4,7 @@ import { webHref } from "./url.js";
 import { isRegion, type DocType, type Region, type Resume, type SectionKey } from "./resume.js";
 import { emphasisTerms, emphasize } from "./emphasis.js";
 import { showDate, showRange } from "./dates.js";
-import { FONTS, pageSize, PRESETS, sectionOrder, templateOf, type Template } from "./template.js";
+import { BULLETS, FONTS, pageSize, PRESETS, sectionOrder, templateOf, type Template } from "./template.js";
 
 // One renderer for every template. Single column, no tables, images or columns,
 // so ATS read it in order. The classic preset is the original dvh.sh layout.
@@ -17,7 +17,7 @@ function styles(t: Template) {
   const headColor = t.headings.color === "accent" ? t.accent : "#111111";
   return StyleSheet.create({
     page: { paddingVertical: t.page.y, paddingHorizontal: t.page.x, fontFamily: body.regular, fontSize: z, lineHeight: tight ? 1.2 : 1.32, color: "#111111" },
-    name: { fontSize: z + 5, fontFamily: head.bold, textAlign: t.header, marginBottom: 3, color: headColor },
+    name: { fontSize: t.nameSize === "large" ? z + 9 : z + 5, fontFamily: head.bold, textAlign: t.header, marginBottom: 3, color: headColor },
     headline: { textAlign: t.header, color: "#333333", marginBottom: 3 },
     contact: { textAlign: t.header, marginBottom: gap(8) },
     link: { color: t.accent, textDecoration: "none" },
@@ -42,6 +42,8 @@ function styles(t: Template) {
 }
 type Styles = ReturnType<typeof styles>;
 const S = createContext<Styles>(styles(PRESETS.classic));
+// Template choices that change markup rather than style.
+const T = createContext<Template>(PRESETS.classic);
 
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+$/;
 
@@ -64,11 +66,12 @@ function Rich({ text, terms }: { text: string; terms: string[] }) {
 
 function Bullets({ items, terms }: { items?: string[]; terms: string[] }) {
   const s = useContext(S);
+  const mark = BULLETS[useContext(T).bullet ?? "dot"];
   return (
     <>
       {(items ?? []).map((h, i) => (
         <View key={i} style={s.bullet}>
-          <Text style={s.dot}>•</Text>
+          <Text style={s.dot}>{mark}</Text>
           <Text style={{ flex: 1 }}><Rich text={h} terms={terms} /></Text>
         </View>
       ))}
@@ -91,8 +94,27 @@ function Row({ title, detail, date, url }: { title?: string; detail?: string; da
   );
 }
 
+// An entry's title line. Dates sit on the right, or under the title when the template says so.
+function Head({ title, date }: { title: string; date: string }) {
+  const s = useContext(S);
+  if (useContext(T).dates === "below")
+    return (
+      <View>
+        <Text style={s.title}>{title}</Text>
+        {date && <Text style={s.small}>{date}</Text>}
+      </View>
+    );
+  return (
+    <View style={s.row}>
+      <Text style={s.title}>{title}</Text>
+      <Text style={s.muted}>{date}</Text>
+    </View>
+  );
+}
+
 function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; terms: string[] }) {
   const s = useContext(S);
+  const inline = useContext(T).skills === "inline";
   switch (name) {
     case "work":
       if (!resume.work?.length) return null;
@@ -101,10 +123,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
           <Text style={s.section}>Experience</Text>
           {resume.work.map((w, i) => (
             <View key={i} style={s.entry} wrap={!!w.engagements?.length}>
-              <View style={s.row}>
-                <Text style={s.title}>{[w.position, w.name].filter(Boolean).join(" | ")}</Text>
-                <Text style={s.muted}>{showRange(w.startDate, w.endDate)}</Text>
-              </View>
+              <Head title={[w.position, w.name].filter(Boolean).join(" | ")} date={showRange(w.startDate, w.endDate)} />
               {w.summary && <Text><Rich text={w.summary} terms={terms} /></Text>}
               <Bullets items={w.highlights} terms={terms} />
               {w.url && <Url url={w.url} />}
@@ -113,10 +132,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
                   {w.engagementsTitle && <Text style={s.bold}>{w.engagementsTitle}</Text>}
                   {w.engagements.map((e, j) => (
                     <View key={j} style={{ marginTop: 3 }} wrap={false}>
-                      <View style={s.row}>
-                        <Text style={s.title}>{[e.position, e.name].filter(Boolean).join(" | ")}</Text>
-                        <Text style={s.muted}>{showRange(e.startDate, e.endDate)}</Text>
-                      </View>
+                      <Head title={[e.position, e.name].filter(Boolean).join(" | ")} date={showRange(e.startDate, e.endDate)} />
                       {e.summary && <Text><Rich text={e.summary} terms={terms} /></Text>}
                       <Bullets items={e.highlights} terms={terms} />
                       {e.url && <Url url={e.url} />}
@@ -151,12 +167,16 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
       return (
         <>
           <Text style={s.section}>Skills</Text>
-          {resume.skills.map((sk, i) => (
-            <Text key={i} style={{ marginBottom: 1.5 }}>
-              {sk.name && <Text style={s.bold}>{sk.name}{sk.keywords?.length ? ": " : ""}</Text>}
-              {(sk.keywords ?? []).join(", ")}
-            </Text>
-          ))}
+          {inline ? (
+            <Text>{resume.skills.flatMap((sk) => (sk.keywords?.length ? sk.keywords : sk.name ? [sk.name] : [])).join(", ")}</Text>
+          ) : (
+            resume.skills.map((sk, i) => (
+              <Text key={i} style={{ marginBottom: 1.5 }}>
+                {sk.name && <Text style={s.bold}>{sk.name}{sk.keywords?.length ? ": " : ""}</Text>}
+                {(sk.keywords ?? []).join(", ")}
+              </Text>
+            ))
+          )}
         </>
       );
     case "education":
@@ -183,10 +203,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
           <Text style={s.section}>Volunteering</Text>
           {resume.volunteer.map((v, i) => (
             <View key={i} style={s.entry} wrap={false}>
-              <View style={s.row}>
-                <Text style={s.title}>{[v.position, v.organization].filter(Boolean).join(" | ")}</Text>
-                <Text style={s.muted}>{showRange(v.startDate, v.endDate)}</Text>
-              </View>
+              <Head title={[v.position, v.organization].filter(Boolean).join(" | ")} date={showRange(v.startDate, v.endDate)} />
               {v.summary && <Text><Rich text={v.summary} terms={terms} /></Text>}
               <Bullets items={v.highlights} terms={terms} />
               {v.url && <Url url={v.url} />}
@@ -270,6 +287,7 @@ export function ResumePdf({ resume, template = templateOf(resume), region, docTy
   ];
   return (
     <S.Provider value={s}>
+    <T.Provider value={template}>
     <Document title={b.name ? `${b.name} ${kind}` : kind[0].toUpperCase() + kind.slice(1)} author={b.name} producer="Dokimasia" creator="Dokimasia">
       <Page size={pageSize(template, region)} style={s.page}>
         {b.name && <Text style={s.name}>{b.name}</Text>}
@@ -289,6 +307,7 @@ export function ResumePdf({ resume, template = templateOf(resume), region, docTy
         ))}
       </Page>
     </Document>
+    </T.Provider>
     </S.Provider>
   );
 }

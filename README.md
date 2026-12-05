@@ -2,7 +2,7 @@
 
 Turn a [JSON Resume](https://jsonresume.org/schema) into a PDF with the templates from [Dokimasia](https://dokimasia.cc).
 
-- **Resume and CV templates, kept apart.** Five resume presets (classic, compact, modern, serif, mono) and two CV presets (cv, academic). A CV never gets a resume template, and the other way round.
+- **Resume and CV templates, kept apart.** Ten resume presets (classic, compact, modern, serif, mono, minimal, executive, bold, technical, dense) and three CV presets (cv, academic, cv-modern). A CV never gets a resume template, and the other way round.
 - **ATS-safe.** One column, real text, no tables or images, standard PDF fonts. Every preset passes Dokimasia's ATS layout check.
 - **Templates are data.** A template is a small JSON object. Tune one, store it in the resume under `meta.dokimasia.template`, and it renders the same anywhere. Each look has a SHA-256 hash.
 - **No dependencies of its own.** It needs `react` and `@react-pdf/renderer`, which you install.
@@ -55,6 +55,10 @@ resume.meta = { ...resume.meta, dokimasia: { ...resume.meta?.dokimasia, template
 | `header` | `"center"` or `"left"` |
 | `density` | `"normal"` or `"compact"` |
 | `order` | optional default section order |
+| `dates` | optional: `"right"` (default) or `"below"` the entry title |
+| `bullet` | optional: `"dot"` (default), `"dash"`, `"arrow"` |
+| `nameSize` | optional: `"normal"` (default) or `"large"` |
+| `skills` | optional: `"lines"` (one per group, default) or `"inline"` (one line) |
 
 ## Input
 
