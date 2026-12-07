@@ -1,6 +1,6 @@
 {
   "name": "@dokimasia/render",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Turn a JSON Resume into a PDF with Dokimasia's resume and CV templates. ATS-safe single-column layouts, custom templates as data, and a hash for each look.",
   "keywords": ["json-resume", "resume", "cv", "pdf", "react-pdf", "ats", "template"],
   "homepage": "https://github.com/dokimasia-cv/render#readme",

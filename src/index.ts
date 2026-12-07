@@ -4,3 +4,5 @@ export { BULLETS, FONTS, PRESETS, defaultTemplate, pageSize, parseTemplate, pres
 export type { FontId, Template } from "./template.js";
 export { REGIONS, SECTIONS, isRegion, parseResume } from "./resume.js";
 export type * from "./resume.js";
+export { ENGLISH_DATES } from "./dates.js";
+export type { DateWords } from "./dates.js";

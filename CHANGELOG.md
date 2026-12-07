@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- `dates` option on `ResumePdf` and `renderPdf` (third argument): month names and the word for an open end, so dates print in the resume's language. English when left out, so existing output is unchanged.
+- `DateWords` type and `ENGLISH_DATES` export.
+
 ## 0.3.0
 
 - `LetterPdf` and `renderLetterPdf`: a cover letter with the same name, headline and contact line as the resume, in its template. A blank line in the body starts a paragraph.

@@ -34,6 +34,16 @@ import { ResumePdf, PRESETS } from "@dokimasia/render";
 const blob = await pdf(<ResumePdf resume={resume} template={PRESETS.serif} />).toBlob();
 ```
 
+## Dates in other languages
+
+Dates print in English ("Mar 2023 - Present") unless you pass `dates`: 12 short month names, January first, and the word for an open end.
+
+```ts
+const es = { months: ["ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic."], present: "actualidad" };
+await renderPdf(resume, "modern", { dates: es }); // "mar. 2023 - actualidad"
+// In the browser: <ResumePdf resume={resume} dates={es} />
+```
+
 ## Cover letters
 
 `LetterPdf` (browser) and `renderLetterPdf` (server) print a letter under the resume's own header, in its template. A blank line in the body starts a new paragraph.

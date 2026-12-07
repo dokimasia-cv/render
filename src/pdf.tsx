@@ -3,7 +3,7 @@ import { Document, Link, Page, StyleSheet, Text, View } from "@react-pdf/rendere
 import { webHref } from "./url.js";
 import { isRegion, type DocType, type Region, type Resume, type SectionKey } from "./resume.js";
 import { emphasisTerms, emphasize } from "./emphasis.js";
-import { showDate, showRange } from "./dates.js";
+import { ENGLISH_DATES, showDate, showRange, type DateWords } from "./dates.js";
 import { BULLETS, FONTS, pageSize, PRESETS, sectionOrder, templateOf, type Template } from "./template.js";
 
 // One renderer for every template. Single column, no tables, images or columns,
@@ -44,6 +44,8 @@ type Styles = ReturnType<typeof styles>;
 const S = createContext<Styles>(styles(PRESETS.classic));
 // Template choices that change markup rather than style.
 const T = createContext<Template>(PRESETS.classic);
+// Month names and the open-end word, in the resume's language.
+const D = createContext<DateWords>(ENGLISH_DATES);
 
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+$/;
 
@@ -113,6 +115,7 @@ function Head({ title, date }: { title: string; date: string }) {
 }
 
 function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; terms: string[] }) {
+  const d = useContext(D);
   const s = useContext(S);
   const inline = useContext(T).skills === "inline";
   switch (name) {
@@ -123,7 +126,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
           <Text style={s.section}>Experience</Text>
           {resume.work.map((w, i) => (
             <View key={i} style={s.entry} wrap={!!w.engagements?.length}>
-              <Head title={[w.position, w.name].filter(Boolean).join(" | ")} date={showRange(w.startDate, w.endDate)} />
+              <Head title={[w.position, w.name].filter(Boolean).join(" | ")} date={showRange(w.startDate, w.endDate, d)} />
               {w.summary && <Text><Rich text={w.summary} terms={terms} /></Text>}
               <Bullets items={w.highlights} terms={terms} />
               {w.url && <Url url={w.url} />}
@@ -132,7 +135,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
                   {w.engagementsTitle && <Text style={s.bold}>{w.engagementsTitle}</Text>}
                   {w.engagements.map((e, j) => (
                     <View key={j} style={{ marginTop: 3 }} wrap={false}>
-                      <Head title={[e.position, e.name].filter(Boolean).join(" | ")} date={showRange(e.startDate, e.endDate)} />
+                      <Head title={[e.position, e.name].filter(Boolean).join(" | ")} date={showRange(e.startDate, e.endDate, d)} />
                       {e.summary && <Text><Rich text={e.summary} terms={terms} /></Text>}
                       <Bullets items={e.highlights} terms={terms} />
                       {e.url && <Url url={e.url} />}
@@ -191,7 +194,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
                 {(e.studyType || e.area) && <Text style={s.bold}>, {[e.studyType, e.area].filter(Boolean).join(", ")}</Text>}
                 {e.score && `, ${/[a-z%/:]/i.test(e.score) ? e.score : `GPA ${e.score}`}`}
               </Text>
-              <Text style={s.muted}>{showRange(e.startDate, e.endDate)}</Text>
+              <Text style={s.muted}>{showRange(e.startDate, e.endDate, d)}</Text>
             </View>
           ))}
         </>
@@ -203,7 +206,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
           <Text style={s.section}>Volunteering</Text>
           {resume.volunteer.map((v, i) => (
             <View key={i} style={s.entry} wrap={false}>
-              <Head title={[v.position, v.organization].filter(Boolean).join(" | ")} date={showRange(v.startDate, v.endDate)} />
+              <Head title={[v.position, v.organization].filter(Boolean).join(" | ")} date={showRange(v.startDate, v.endDate, d)} />
               {v.summary && <Text><Rich text={v.summary} terms={terms} /></Text>}
               <Bullets items={v.highlights} terms={terms} />
               {v.url && <Url url={v.url} />}
@@ -218,7 +221,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
           <Text style={s.section}>Awards</Text>
           {resume.awards.map((a, i) => (
             <View key={i} style={{ marginBottom: 1.5 }}>
-              <Row title={a.title} detail={a.awarder} date={showDate(a.date)} />
+              <Row title={a.title} detail={a.awarder} date={showDate(a.date, d)} />
               {a.summary && <Text><Rich text={a.summary} terms={terms} /></Text>}
             </View>
           ))}
@@ -230,7 +233,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
         <>
           <Text style={s.section}>Certifications</Text>
           {resume.certificates.map((c, i) => (
-            <Row key={i} title={c.name} detail={c.issuer} date={showDate(c.date)} url={c.url} />
+            <Row key={i} title={c.name} detail={c.issuer} date={showDate(c.date, d)} url={c.url} />
           ))}
         </>
       );
@@ -241,7 +244,7 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
           <Text style={s.section}>Publications</Text>
           {resume.publications.map((p, i) => (
             <View key={i} style={{ marginBottom: 1.5 }}>
-              <Row title={p.name} detail={p.publisher} date={showDate(p.releaseDate)} url={p.url} />
+              <Row title={p.name} detail={p.publisher} date={showDate(p.releaseDate, d)} url={p.url} />
               {p.summary && <Text><Rich text={p.summary} terms={terms} /></Text>}
             </View>
           ))}
@@ -266,7 +269,8 @@ function Section({ name, resume, terms }: { name: SectionKey; resume: Resume; te
   }
 }
 
-type Props = { resume: Resume; template?: Template; region?: Region; docType?: DocType };
+// `dates` sets the month names and the word for an open end; English when left out.
+type Props = { resume: Resume; template?: Template; region?: Region; docType?: DocType; dates?: DateWords };
 
 // Name, headline and contact line: the same on a resume and its cover letter.
 function Header({ basics: b }: { basics: Resume["basics"] }) {
@@ -296,7 +300,7 @@ function Header({ basics: b }: { basics: Resume["basics"] }) {
 }
 
 // Template, region and document type default to what the resume's meta says.
-export function ResumePdf({ resume, template = templateOf(resume), region, docType }: Props) {
+export function ResumePdf({ resume, template = templateOf(resume), region, docType, dates = ENGLISH_DATES }: Props) {
   const m = resume.meta?.dokimasia;
   region ??= isRegion(m?.region) ? m.region : undefined;
   docType ??= m?.docType === "cv" ? "cv" : "resume";
@@ -306,6 +310,7 @@ export function ResumePdf({ resume, template = templateOf(resume), region, docTy
   return (
     <S.Provider value={s}>
     <T.Provider value={template}>
+    <D.Provider value={dates}>
     <Document title={resume.basics.name ? `${resume.basics.name} ${kind}` : kind[0].toUpperCase() + kind.slice(1)} author={resume.basics.name} producer="Dokimasia" creator="Dokimasia">
       <Page size={pageSize(template, region)} style={s.page}>
         <Header basics={resume.basics} />
@@ -316,6 +321,7 @@ export function ResumePdf({ resume, template = templateOf(resume), region, docTy
         ))}
       </Page>
     </Document>
+    </D.Provider>
     </T.Provider>
     </S.Provider>
   );
