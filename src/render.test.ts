@@ -47,3 +47,10 @@ test("a cover letter renders with the resume's header", async () => {
   const bytes = await renderLetterPdf(parseResume(SAMPLE)!, "Hello Acme team,\n\nI build things.\n\nThanks,\nTest Person", { date: "December 5, 2026" });
   expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
 });
+
+test("a single-date span prints once and keywords skip hyphenated words", async () => {
+  const { showRange } = await import("./dates.js");
+  const { emphasize } = await import("./emphasis.js");
+  expect(showRange("2026", "2026")).toBe("2026");
+  expect(emphasize("Co-designed and designed", ["designed"]).filter((p) => p.bold).length).toBe(1);
+});
