@@ -46,7 +46,11 @@ export type Work = {
   engagements?: Work[];
   /** Heading shown above `engagements`, e.g. "Select Client Engagements". */
   engagementsTitle?: string;
+  /** Non-standard: highlights under small headings ("Architecture", "Infrastructure"). Printed after `highlights`. */
+  groups?: HighlightGroup[];
 };
+
+export type HighlightGroup = { title?: string; highlights?: string[] };
 
 export type Education = {
   institution?: string;
@@ -65,6 +69,8 @@ export type Project = {
   url?: string;
   keywords?: string[];
   highlights?: string[];
+  /** The person's roles on the project, e.g. ["Contributor"]. */
+  roles?: string[];
   startDate?: string;
   endDate?: string;
 };
@@ -114,6 +120,8 @@ export type Resume = {
       region?: Region;
       /** Order the sections appear in. Missing sections follow the template's order. */
       sectionOrder?: SectionKey[];
+      /** Headings to print instead of the default ones, e.g. { projects: "Open source" }. */
+      sectionTitles?: Partial<Record<SectionKey, string>>;
       /** Keywords rendered bold wherever they appear in prose. */
       emphasis?: string[];
       /** The look the PDF uses. Custom templates carry their spec. */
@@ -149,21 +157,21 @@ function clamp(v: unknown, depth = 0): unknown {
 
 type Spec = "s" | [Spec] | { [key: string]: Spec };
 const S = "s";
-const ROLE = { name: S, position: S, location: S, url: S, startDate: S, endDate: S, summary: S, highlights: [S], engagementsTitle: S } satisfies Record<string, Spec>;
+const ROLE = { name: S, position: S, location: S, url: S, startDate: S, endDate: S, summary: S, highlights: [S], engagementsTitle: S, groups: [{ title: S, highlights: [S] }] } satisfies Record<string, Spec>;
 // Every field the renderer reads, with the type it expects.
 const RESUME: Spec = {
   basics: { name: S, label: S, image: S, email: S, phone: S, url: S, summary: S, location: { city: S, region: S, countryCode: S, address: S }, profiles: [{ network: S, username: S, url: S }] },
   work: [{ ...ROLE, engagements: [{ ...ROLE }] }],
   education: [{ institution: S, area: S, studyType: S, startDate: S, endDate: S, score: S }],
   skills: [{ name: S, level: S, keywords: [S] }],
-  projects: [{ name: S, description: S, url: S, keywords: [S], highlights: [S], startDate: S, endDate: S }],
+  projects: [{ name: S, description: S, url: S, keywords: [S], highlights: [S], roles: [S], startDate: S, endDate: S }],
   volunteer: [{ organization: S, position: S, url: S, startDate: S, endDate: S, summary: S, highlights: [S] }],
   awards: [{ title: S, date: S, awarder: S, summary: S }],
   certificates: [{ name: S, issuer: S, date: S, url: S }],
   publications: [{ name: S, publisher: S, releaseDate: S, url: S, summary: S }],
   languages: [{ language: S, fluency: S }],
   interests: [{ name: S, keywords: [S] }],
-  meta: { dokimasia: { docType: S, region: S, sectionOrder: [S], emphasis: [S], template: { id: S, hash: S } } },
+  meta: { dokimasia: { docType: S, region: S, sectionOrder: [S], sectionTitles: Object.fromEntries(SECTIONS.map((k) => [k, S])), emphasis: [S], template: { id: S, hash: S } } },
 };
 
 // Forces each known field into the type the renderer expects and drops what doesn't fit.

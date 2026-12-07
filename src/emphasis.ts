@@ -13,7 +13,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function emphasize(text: string, terms: string[]): Segment[] {
   const words = terms.map((t) => t.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
   // Legacy inline **x** markers still render bold.
-  const parts = [...words.map((w) => `(?<![\\w])${escape(w)}(?![\\w])`), "\\*\\*.+?\\*\\*"];
+  const parts = [...words.map((w) => `(?<![\\w-])${escape(w)}(?![\\w])`), "\\*\\*.+?\\*\\*"];
   const re = new RegExp(parts.join("|"), "g");
   const out: Segment[] = [];
   let last = 0;

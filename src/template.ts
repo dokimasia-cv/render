@@ -4,11 +4,13 @@ import { SECTIONS, type DocType, type Region, type Resume, type SectionKey, type
 // presets cheap to add, lets people tune their own, and lets a resume file carry
 // the exact look it was exported with (meta.dokimasia.template).
 
-/** The PDF standard fonts: every viewer has them, so nothing is embedded or downloaded. */
+/** Fonts a template can use. The PDF standard fonts need nothing embedded; the rest ship with the package. */
 export const FONTS = {
   helvetica: { regular: "Helvetica", bold: "Helvetica-Bold" },
   times: { regular: "Times-Roman", bold: "Times-Bold" },
   courier: { regular: "Courier", bold: "Courier-Bold" },
+  /** Embedded (SIL OFL 1.1, bundled in the package). Adds about 120 KB per weight used to the PDF. */
+  geist: { regular: "Geist", bold: "Geist-Bold" },
 } as const;
 export type FontId = keyof typeof FONTS;
 
@@ -23,23 +25,33 @@ export type Template = {
   page: { size: "auto" | "LETTER" | "A4"; x: number; y: number };
   /** Hex colour for links, and for headings when `headings.color` is "accent". */
   accent: string;
-  headings: { style: "rule" | "plain" | "caps"; color: "text" | "accent" };
-  header: "center" | "left";
+  /** "spaced" is caps with wide letter spacing over a light rule. */
+  headings: { style: "rule" | "plain" | "caps" | "spaced"; color: "text" | "accent" };
+  /** "card" sets name, headline and contacts on a tinted rounded panel (`colors.tint`). */
+  header: "center" | "left" | "card";
   density: "normal" | "compact";
   /** Default section order, before any order the person set. CVs lead with education. */
   order?: SectionKey[];
   /** Where entry dates go: right-aligned on the title line (default), or on their own line under it. */
   dates?: "right" | "below";
   /** Bullet mark. Default "dot". */
-  bullet?: "dot" | "dash" | "arrow";
+  bullet?: "dot" | "dash" | "arrow" | "disc";
   /** Size of the person's name. Default "normal". */
   nameSize?: "normal" | "large";
   /** Skills as one line per group (default), or all on one line. */
-  skills?: "lines" | "inline";
+  skills?: "lines" | "inline" | "chips";
+  /** How `meta.dokimasia.emphasis` keywords show: bold (default), or in the accent colour. */
+  emphasis?: "bold" | "accent";
+  /** Entry title lines: "Position | Org" (default), or the org in bold then the position in the accent colour. */
+  titles?: "position-first" | "org-first";
+  /** Extra colours. Each falls back to a neutral default. */
+  colors?: { name?: string; muted?: string; tint?: string; chip?: string; group?: string };
 };
 
-/** The characters each `bullet` value prints. All are in the standard fonts' encoding. */
-export const BULLETS = { dot: "•", dash: "–", arrow: "›" } as const;
+export const COLOR_KEYS = ["name", "muted", "tint", "chip", "group"] as const;
+
+/** The characters each `bullet` value prints. "disc" needs an embedded font; standard fonts print "•" instead. */
+export const BULLETS = { dot: "•", dash: "–", arrow: "›", disc: "●" } as const;
 
 const CLASSIC: Template = {
   id: "classic",
@@ -89,6 +101,25 @@ export const PRESETS: Record<string, Template> = {
     density: "normal",
     order: ["education", "publications", "work", "awards", "projects", "certificates", "skills", "languages", "volunteer", "interests"],
   },
+  // Tinted header card, skill chips, grouped bullets and accent keywords, in Geist.
+  card: {
+    id: "card",
+    name: "Card",
+    for: "cv",
+    font: { body: "geist", heading: "geist", size: 9 },
+    page: { size: "A4", x: 34, y: 21 },
+    accent: "#4049c4",
+    headings: { style: "spaced", color: "accent" },
+    header: "card",
+    density: "normal",
+    order: ["skills", "work", "projects", "education"],
+    bullet: "disc",
+    nameSize: "large",
+    skills: "chips",
+    emphasis: "accent",
+    titles: "org-first",
+    colors: { name: "#0d1a66", muted: "#5b5f6a", tint: "#dde0fd", chip: "#e7e8f8", group: "#7a4f86" },
+  },
   "cv-modern": {
     id: "cv-modern",
     name: "Modern CV",
@@ -137,13 +168,17 @@ export function parseTemplate(x: unknown): Template | null {
     fontId(o.font?.body) && fontId(o.font?.heading) && num(o.font?.size, 7, 13) &&
     oneOf(o.page?.size, ["auto", "LETTER", "A4"] as const) && num(o.page?.x, 12, 72) && num(o.page?.y, 12, 72) &&
     typeof o.accent === "string" && HEX.test(o.accent) &&
-    oneOf(o.headings?.style, ["rule", "plain", "caps"] as const) && oneOf(o.headings?.color, ["text", "accent"] as const) &&
-    oneOf(o.header, ["center", "left"] as const) &&
+    oneOf(o.headings?.style, ["rule", "plain", "caps", "spaced"] as const) && oneOf(o.headings?.color, ["text", "accent"] as const) &&
+    oneOf(o.header, ["center", "left", "card"] as const) &&
     oneOf(o.density, ["normal", "compact"] as const) &&
     (o.dates === undefined || oneOf(o.dates, ["right", "below"] as const)) &&
-    (o.bullet === undefined || oneOf(o.bullet, ["dot", "dash", "arrow"] as const)) &&
+    (o.bullet === undefined || oneOf(o.bullet, ["dot", "dash", "arrow", "disc"] as const)) &&
     (o.nameSize === undefined || oneOf(o.nameSize, ["normal", "large"] as const)) &&
-    (o.skills === undefined || oneOf(o.skills, ["lines", "inline"] as const)) &&
+    (o.skills === undefined || oneOf(o.skills, ["lines", "inline", "chips"] as const)) &&
+    (o.emphasis === undefined || oneOf(o.emphasis, ["bold", "accent"] as const)) &&
+    (o.titles === undefined || oneOf(o.titles, ["position-first", "org-first"] as const)) &&
+    (o.colors === undefined || (!!o.colors && typeof o.colors === "object" && !Array.isArray(o.colors) &&
+      Object.keys(o.colors).every((k) => oneOf(k, COLOR_KEYS) && typeof o.colors[k] === "string" && HEX.test(o.colors[k])))) &&
     (o.order === undefined || (Array.isArray(o.order) && o.order.length <= SECTIONS.length && new Set(o.order).size === o.order.length && o.order.every((k: unknown) => oneOf(k, SECTIONS))));
   if (!ok) return null;
   return {
@@ -161,6 +196,11 @@ export function parseTemplate(x: unknown): Template | null {
     ...(o.bullet ? { bullet: o.bullet } : {}),
     ...(o.nameSize ? { nameSize: o.nameSize } : {}),
     ...(o.skills ? { skills: o.skills } : {}),
+    ...(o.emphasis ? { emphasis: o.emphasis } : {}),
+    ...(o.titles ? { titles: o.titles } : {}),
+    ...(o.colors && Object.keys(o.colors).length
+      ? { colors: Object.fromEntries(Object.entries(o.colors as Record<string, string>).map(([k, v]) => [k, v.toLowerCase()])) }
+      : {}),
   };
 }
 

@@ -15,5 +15,7 @@ export function showDate(iso?: string, words: DateWords = ENGLISH_DATES): string
 
 export function showRange(start?: string, end?: string, words: DateWords = ENGLISH_DATES): string {
   if (!start && !end) return "";
+  // One date when a span starts and ends together ("2026", not "2026 - 2026").
+  if (start && start === end) return showDate(start, words);
   return `${showDate(start, words)} - ${end ? showDate(end, words) : words.present}`;
 }

@@ -27,6 +27,12 @@ test("parseTemplate refuses bad values", () => {
     { ...t, bullet: "star" },
     { ...t, nameSize: 30 },
     { ...t, skills: "grid" },
+    { ...t, header: "banner" },
+    { ...t, emphasis: "italic" },
+    { ...t, titles: "org-last" },
+    { ...t, colors: { tint: "blue" } },
+    { ...t, colors: { glow: "#ffffff" } },
+    { ...t, colors: ["#ffffff"] },
   ])
     expect(parseTemplate(bad)).toBeNull();
 });
@@ -54,4 +60,11 @@ test("the academic CV leads with education unless the person set an order", () =
   expect(sectionOrder(cv)[0]).toBe("education");
   cv.meta!.dokimasia!.sectionOrder = ["work"];
   expect(sectionOrder(cv)[0]).toBe("work");
+});
+
+test("a template without the new fields hashes as before", async () => {
+  const card = parseTemplate(PRESETS.card)!;
+  expect(card.colors?.tint).toBe("#dde0fd");
+  const { emphasis, titles, colors, ...rest } = card;
+  expect(Object.keys(parseTemplate({ ...rest })!)).not.toContain("colors");
 });
